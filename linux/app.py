@@ -63,6 +63,7 @@ def main():
             gi.require_version("GtkLayerShell","0.1")
             from gi.repository import GtkLayerShell
             from kwin_pointer import KWinPointer
+            from evdev_pointer import EvdevPointer
             from wayland_overlay import WaylandOverlay
         else:
             from xinput import Pointer
@@ -83,10 +84,13 @@ def main():
         if wayland:
             if not GtkLayerShell.is_supported():
                 raise RuntimeError("This Wayland compositor has no layer-shell support.")
-            try:
-                pointer=KWinPointer(Gio,GLib)
-            except GLib.Error as e:
-                raise RuntimeError("KDE Plasma 6 KWin cursor bridge unavailable: "+str(e)) from e
+            if "UMBRIEL" in os.environ.get("XDG_CURRENT_DESKTOP","").upper():
+                pointer=EvdevPointer()
+            else:
+                try:
+                    pointer=KWinPointer(Gio,GLib)
+                except GLib.Error as e:
+                    raise RuntimeError("KDE Plasma 6 KWin cursor bridge unavailable: "+str(e)) from e
         else:
             pointer=Pointer()
     except (ValueError,KeyError,OSError,RuntimeError,GLib.Error) as e:
@@ -131,14 +135,17 @@ def main():
                 self.set_keep_above(True)
                 self.set_type_hint(Gdk.WindowTypeHint.NOTIFICATION)
             self.connect("realize",self.no_input)
+            # A hidden layer surface is recreated on re-show: apply it again.
+            self.connect("map",self.no_input)
             self.connect("draw",self.draw_frame)
             self.frame=None
             self.side=-1
             self.set_default_size(1,1)
         def no_input(self,*_):
-            gwin=self.get_window()
-            gwin.input_shape_combine_region(cairo.Region(),0,0)
-            gwin.set_pass_through(True)
+            # Set it on the widget: GTK overwrites a shape set on the GdkWindow,
+            # which leaves a Wayland surface accepting input everywhere.
+            self.input_shape_combine_region(cairo.Region())
+            self.get_window().set_pass_through(True)
         def update_sprite(self,rect,frame,side,opacity):
             old=self.sprite_rect
             if (self.get_visible() and old==rect and self.frame is frame and
@@ -326,8 +333,8 @@ def main():
             x,y,buttons,clicks,wheel=(pointer.read(settings["enabled"]) if wayland else pointer.read())
             if wayland and not pointer.ready:
                 if now-started > 5:
-                    raise RuntimeError("KWin cursor script did not respond. Plasma 6 Wayland is required.")
-                status.set_text("Waiting for KWin cursor position…")
+                    raise RuntimeError("The pointer position could not be determined.")
+                status.set_text("Waiting for the pointer position…")
                 return True
             if waiting_for_pointer:
                 follower=Follower(x,y)
