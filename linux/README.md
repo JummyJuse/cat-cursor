@@ -30,8 +30,8 @@ This is not a custom mouse pointer replacement.
 ## Install
 
 Download the `linux-desktop` artifact from the GitHub Actions **Linux app**
-workflow. Extract the Actions zip. It contains a portable tarball and Debian
-package.
+workflow. Extract the Actions zip. It contains a portable tarball, a Debian
+package and an RPM.
 
 ### Debian / Ubuntu / Mint / KDE neon
 
@@ -50,6 +50,14 @@ sudo apt install gir1.2-gtklayershell-0.1
 ```
 
 ### Fedora
+
+Install the RPM:
+
+```sh
+sudo dnf install ./cat-cursor-linux.rpm
+```
+
+For a portable archive install the dependencies instead:
 
 ```sh
 sudo dnf install python3 python3-gobject python3-cairo gtk3 libX11 libXi pulseaudio-utils gtk-layer-shell

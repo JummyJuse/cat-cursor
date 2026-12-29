@@ -148,10 +148,15 @@ jobs:
            Native transparent GTK overlay with the original Cat Cursor character animations.
           EOF
           dpkg-deb --root-owner-group --build "$root" dist/cat-cursor-linux.deb
+          # The RPM ships the same tree, under Fedora's dependency names.
+          sudo apt-get install -y rpm
+          rpmbuild -bb linux/cat-cursor.spec --define "_topdir $PWD/dist/rpm" --define "payload $PWD/$root"
+          cp dist/rpm/RPMS/noarch/*.rpm dist/cat-cursor-linux.rpm
       - uses: actions/upload-artifact@v4
         with:
           name: linux-desktop
           path: |
             dist/cat-cursor-linux.tar.gz
             dist/cat-cursor-linux.deb
+            dist/cat-cursor-linux.rpm
           if-no-files-found: error
